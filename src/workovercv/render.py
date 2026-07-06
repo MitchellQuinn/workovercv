@@ -147,7 +147,7 @@ def render_summary_report_markdown(
 
 def _validated_report_title(report: dict[str, Any]) -> str:
     if "findings" in report or "summary" in report:
-        raise ValueError("v0.6 report.json must not contain legacy summary/findings fields")
+        raise ValueError("v0.7 report.json must not contain legacy summary/findings fields")
     title = str(report.get("title") or "Work Behaviour Profile Report")
     if title != "Work Behaviour Profile Report":
         raise ValueError("report.json title must be Work Behaviour Profile Report")
@@ -1010,6 +1010,22 @@ def _evidence_review_reason(item: dict[str, Any], artifact_type: Any) -> str:
         return "Selected because it preserves experiment, notebook, model-card, or failure-analysis context."
     if "product-reviewer-positioning" in evidence_id:
         return "Selected because it packages the work for technical readers, users, or adapter reviewers."
+    if "backend-service-boundaries" in evidence_id:
+        return "Selected because it exposes backend service boundaries, request paths, or server-side responsibilities."
+    if "test-strategy-automation" in evidence_id:
+        return "Selected because it exposes test automation, CI, smoke, integration, or verification strategy."
+    if "data-pipeline-engineering" in evidence_id:
+        return "Selected because it exposes data movement, transformation, manifest, or pipeline assumptions."
+    if "ml-operations-platform" in evidence_id:
+        return "Selected because it connects model, data, runtime, evaluation, or deployment context."
+    if "technical-communication" in evidence_id:
+        return "Selected because it preserves technical context for setup, handoff, review, or later maintenance."
+    if "build-release-automation" in evidence_id:
+        return "Selected because it exposes build, release, package, changelog, or automation workflow."
+    if "platform-infrastructure" in evidence_id:
+        return "Selected because it exposes container, deployment, infrastructure, or environment assumptions."
+    if "integration-extensibility" in evidence_id:
+        return "Selected because it exposes adapter, plugin, SDK, client, example, or extension workflow."
     if normalized_type == "readme":
         return "Selected because it exposes reviewer-facing purpose, setup, boundaries, or usage context."
     if normalized_type == "architecture_document":
@@ -1024,6 +1040,16 @@ def _evidence_review_reason(item: dict[str, Any], artifact_type: Any) -> str:
         return "Selected because it helps reviewers inspect project structure, setup, or modification boundaries."
     if normalized_type in {"failure_analysis", "notebook_source"}:
         return "Selected because it preserves experiment, notebook, model-card, or failure-analysis context."
+    if normalized_type == "backend_service":
+        return "Selected because it exposes backend service boundaries, request paths, or server-side responsibilities."
+    if normalized_type == "data_pipeline":
+        return "Selected because it exposes data movement, transformation, manifest, or pipeline assumptions."
+    if normalized_type == "release_artifact":
+        return "Selected because it exposes build, release, package, changelog, or automation workflow."
+    if normalized_type == "infrastructure_config":
+        return "Selected because it exposes container, deployment, infrastructure, or environment assumptions."
+    if normalized_type == "integration_artifact":
+        return "Selected because it exposes adapter, plugin, SDK, client, example, or extension workflow."
     return _truncate(_brief_text(item.get("excerpt_or_summary")) or _brief_text(item.get("notes")) or "Selected evidence.", 140)
 
 

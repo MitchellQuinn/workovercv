@@ -24,7 +24,7 @@ repositories:
 
 The implementation also accepts `local_path` on repository entries for tests and
 future materialization wrappers. Public discovery does not generate `local_path`
-entries in v0.6.
+entries in v0.7.
 
 ## Rules
 

@@ -25,6 +25,14 @@
         "maintainability",
         "experimentation_and_learning",
         "product_packaging",
+        "backend_service_design",
+        "test_strategy_and_automation",
+        "data_pipeline_engineering",
+        "ml_operations_and_platform",
+        "technical_communication",
+        "build_release_and_automation",
+        "platform_and_infrastructure",
+        "integration_and_extensibility",
         "development_cadence",
         "authorship_bounds"
       ]

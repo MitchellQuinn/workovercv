@@ -350,6 +350,19 @@ def test_validate_run_rejects_invalid_signal_category(tmp_path: Path) -> None:
     assert any("category" in error for error in result.errors)
 
 
+def test_validate_run_accepts_v07_signal_category(tmp_path: Path) -> None:
+    _write_complete_run(tmp_path)
+    render_report(tmp_path)
+    _mutate_jsonl(
+        tmp_path / "signal_ledger.jsonl",
+        lambda records: records[0].update({"category": "technical_communication"}),
+    )
+
+    result = validate_run(tmp_path, update_manifest=False)
+
+    assert result.errors == []
+
+
 def test_validate_run_rejects_legacy_signal_field(tmp_path: Path) -> None:
     _write_complete_run(tmp_path)
     render_report(tmp_path)

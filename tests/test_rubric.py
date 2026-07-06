@@ -177,6 +177,75 @@ def test_artifact_chronology_does_not_rely_on_staged_paths_alone(tmp_path: Path)
     assert "staged iteration" not in cadence["artifact_chronology_signal"]["description"]
 
 
+def test_first_tranche_role_family_routes_are_evidence_backed(tmp_path: Path) -> None:
+    _write_first_tranche_role_run(tmp_path)
+
+    build_deterministic_assessment(tmp_path)
+
+    report = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    signals = [
+        json.loads(line)
+        for line in (tmp_path / "signal_ledger.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    signal_by_id = {signal["signal_id"]: signal for signal in signals}
+    categories = {signal["category"] for signal in signals}
+    role_by_name = {entry["role_family"]: entry for entry in report["role_family_fit"]}
+
+    expected_categories = {
+        "backend_service_design",
+        "test_strategy_and_automation",
+        "data_pipeline_engineering",
+        "ml_operations_and_platform",
+        "technical_communication",
+        "build_release_and_automation",
+        "platform_and_infrastructure",
+        "integration_and_extensibility",
+    }
+    expected_roles = {
+        "Backend Engineer": "backend_service_design",
+        "Test Automation Engineer": "test_strategy_and_automation",
+        "Data Engineer": "data_pipeline_engineering",
+        "MLOps / ML Platform Engineer": "ml_operations_and_platform",
+        "Technical Documentation Engineer": "technical_communication",
+        "Build / Release Engineer": "build_release_and_automation",
+        "Platform Engineer": "platform_and_infrastructure",
+        "Integration / Solutions Engineer": "integration_and_extensibility",
+    }
+
+    assert expected_categories <= categories
+    for role, required_category in expected_roles.items():
+        assert role in role_by_name
+        entry = role_by_name[role]
+        assert entry["caveats"]
+        assert entry["interview_probes"]
+        supporting_categories = {signal_by_id[signal_id]["category"] for signal_id in entry["supporting_signal_ids"]}
+        assert required_category in supporting_categories
+
+
+def test_first_tranche_role_routes_do_not_emit_from_generic_evidence(tmp_path: Path) -> None:
+    _write_generic_software_run(tmp_path)
+
+    build_deterministic_assessment(tmp_path)
+
+    report = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    role_names = {entry["role_family"] for entry in report["role_family_fit"]}
+
+    assert not (
+        role_names
+        & {
+            "Backend Engineer",
+            "Test Automation Engineer",
+            "Data Engineer",
+            "MLOps / ML Platform Engineer",
+            "Technical Documentation Engineer",
+            "Build / Release Engineer",
+            "Platform Engineer",
+            "Integration / Solutions Engineer",
+        }
+    )
+
+
 def _paths_for_signal(signal: dict, evidence_by_id: dict[str, dict]) -> list[str]:
     return [evidence_by_id[evidence_id]["path"] for evidence_id in signal["evidence_ids"]]
 
@@ -359,6 +428,83 @@ def _write_staged_path_only_run(run_dir: Path) -> None:
                         }
                     ],
                 }
+            ],
+        },
+    )
+
+
+def _write_first_tranche_role_run(run_dir: Path) -> None:
+    write_json(
+        run_dir / "repo_inventory.json",
+        {
+            "candidate": {"type": "github_profile", "url": "https://github.com/example", "username": "example"},
+            "generated_at": "2026-06-17T00:00:00Z",
+            "repositories": [
+                {
+                    "repo_id": "example-platform",
+                    "name": "platform",
+                    "url": "https://github.com/example/platform",
+                    "visibility": "public",
+                    "selected_for_review": True,
+                    "selection_reason": "fixture",
+                },
+                {
+                    "repo_id": "example-data",
+                    "name": "data",
+                    "url": "https://github.com/example/data",
+                    "visibility": "public",
+                    "selected_for_review": True,
+                    "selection_reason": "fixture",
+                },
+            ],
+        },
+    )
+    write_json(
+        run_dir / "artifact_inventory.json",
+        {
+            "generated_at": "2026-06-17T00:00:00Z",
+            "artifacts": [
+                _artifact("art-backend", "src/api/routes.py", "backend_service", 900, repo_id="example-platform"),
+                _artifact("art-test", "tests/e2e/test_api.py", "test_file", 900, repo_id="example-platform"),
+                _artifact("art-ci", ".github/workflows/release.yml", "CI_workflow", 900, repo_id="example-platform"),
+                _artifact("art-pipeline", "pipelines/preprocess.py", "data_pipeline", 900, repo_id="example-data"),
+                _artifact("art-model-card", "models/v0.2/model_card.md", "model_card", 900, repo_id="example-data"),
+                _artifact("art-infer", "src/predict.py", "inference_script", 900, repo_id="example-data"),
+                _artifact("art-docs", "docs/setup_guide.md", "technical_writeup", 900, repo_id="example-platform"),
+                _artifact("art-release", "CHANGELOG.md", "release_artifact", 900, repo_id="example-platform"),
+                _artifact("art-infra", "Dockerfile", "infrastructure_config", 900, repo_id="example-platform"),
+                _artifact("art-integration", "adapters/codex/client.py", "integration_artifact", 900, repo_id="example-platform"),
+            ],
+        },
+    )
+
+
+def _write_generic_software_run(run_dir: Path) -> None:
+    write_json(
+        run_dir / "repo_inventory.json",
+        {
+            "candidate": {"type": "github_profile", "url": "https://github.com/example", "username": "example"},
+            "generated_at": "2026-06-17T00:00:00Z",
+            "repositories": [
+                {
+                    "repo_id": "example-generic",
+                    "name": "generic",
+                    "url": "https://github.com/example/generic",
+                    "visibility": "public",
+                    "selected_for_review": True,
+                    "selection_reason": "fixture",
+                }
+            ],
+        },
+    )
+    write_json(
+        run_dir / "artifact_inventory.json",
+        {
+            "generated_at": "2026-06-17T00:00:00Z",
+            "artifacts": [
+                _artifact("art-readme", "README.md", "README", 900, repo_id="example-generic"),
+                _artifact("art-source", "src/app.py", "source_code", 900, repo_id="example-generic"),
+                _artifact("art-config", "pyproject.toml", "configuration_file", 900, repo_id="example-generic"),
             ],
         },
     )

@@ -15,6 +15,7 @@ from .run_manifest import update_run_manifest
 TEXT_EXTENSIONS = {
     ".cfg",
     ".css",
+    ".hcl",
     ".ini",
     ".ipynb",
     ".js",
@@ -24,6 +25,10 @@ TEXT_EXTENSIONS = {
     ".md",
     ".py",
     ".rst",
+    ".sql",
+    ".tf",
+    ".tfvars",
+    ".tpl",
     ".toml",
     ".ts",
     ".tsx",
@@ -61,6 +66,13 @@ CONFIG_FILE_NAMES = {
     "setup.cfg",
     "setup.py",
     "yarn.lock",
+}
+EXTENSIONLESS_TEXT_FILE_NAMES = {
+    "containerfile",
+    "dockerfile",
+    "justfile",
+    "makefile",
+    "procfile",
 }
 LOW_SIGNAL_DOC_NAMES = {
     "copyright.md",
@@ -297,26 +309,36 @@ def classify_artifact(relative_path: str) -> str:
         return "configuration_file"
     if _is_low_signal_doc_name(name):
         return "technical_writeup"
+    if _is_integration_artifact_path(lower):
+        return "integration_artifact"
     if _is_readme_file(name, suffix):
         return "README"
+    if _is_release_artifact_path(lower, name):
+        return "release_artifact"
     if "model_card" in lower or "model-card" in lower:
         return "model_card"
     if ("failure" in lower or "postmortem" in lower) and suffix in {".md", ".rst", ".txt"}:
         return "failure_analysis"
     if "architecture" in lower or "design" in lower:
         return "architecture_document"
+    if _is_infrastructure_artifact_path(lower, name, suffix):
+        return "infrastructure_config"
     if _is_schema_path(lower, name):
         return "configuration_file"
     if _is_package_manifest_path(lower, name) or name in CONFIG_FILE_NAMES or name.endswith("-requirements.txt"):
         return "configuration_file"
     if "test" in lower or lower.startswith("tests/"):
         return "test_file"
+    if _is_data_pipeline_path(lower, stem, suffix):
+        return "data_pipeline"
     if suffix in SCRIPT_EXTENSIONS and "train" in stem:
         return "training_script"
     if suffix in SCRIPT_EXTENSIONS and ("infer" in stem or "predict" in stem):
         return "inference_script"
     if suffix in SCRIPT_EXTENSIONS and ("eval" in stem or "benchmark" in stem):
         return "evaluation_script"
+    if _is_backend_service_path(lower, stem, suffix):
+        return "backend_service"
     if suffix in STRUCTURED_EXTENSIONS and "manifest" in name and "run" in name:
         return "run_manifest"
     if suffix in STRUCTURED_EXTENSIONS and (
@@ -371,6 +393,94 @@ def _is_package_manifest_path(lower_path: str, name: str) -> bool:
     )
 
 
+def _is_release_artifact_path(lower_path: str, name: str) -> bool:
+    return (
+        name in {"changelog.md", "changelog.rst", "release-notes.md", "release_notes.md"}
+        or "changelog" in lower_path
+        or "release_notes" in lower_path
+        or "release-notes" in lower_path
+        or lower_path.startswith(".github/releases/")
+    )
+
+
+def _is_infrastructure_artifact_path(lower_path: str, name: str, suffix: str) -> bool:
+    if name in EXTENSIONLESS_TEXT_FILE_NAMES and name in {"containerfile", "dockerfile"}:
+        return True
+    if suffix in {".tf", ".tfvars", ".hcl"}:
+        return True
+    return any(
+        token in lower_path
+        for token in (
+            "docker-compose",
+            "/compose.",
+            "/deployment",
+            "/deploy/",
+            "/helm/",
+            "/k8s/",
+            "/kubernetes/",
+            "/ops/",
+            "/terraform/",
+            "chart.yaml",
+            "values.yaml",
+        )
+    )
+
+
+def _is_backend_service_path(lower_path: str, stem: str, suffix: str) -> bool:
+    if suffix not in SOURCE_EXTENSIONS:
+        return False
+    return any(
+        token in f"/{lower_path}"
+        for token in (
+            "/api/",
+            "/server/",
+            "/service/",
+            "/services/",
+            "/routes/",
+            "/controllers/",
+            "/handlers/",
+        )
+    ) or stem in {"server", "service", "api", "routes", "controller", "handler"}
+
+
+def _is_data_pipeline_path(lower_path: str, stem: str, suffix: str) -> bool:
+    if suffix not in SCRIPT_EXTENSIONS | STRUCTURED_EXTENSIONS | {".sql"}:
+        return False
+    return any(
+        token in lower_path
+        for token in (
+            "dataset",
+            "etl",
+            "export",
+            "ingest",
+            "migration",
+            "pipeline",
+            "preprocess",
+            "transform",
+        )
+    ) or any(token in stem for token in ("etl", "ingest", "preprocess", "pipeline", "transform"))
+
+
+def _is_integration_artifact_path(lower_path: str) -> bool:
+    return any(
+        token in f"/{lower_path}"
+        for token in (
+            "/adapter/",
+            "/adapters/",
+            "/client/",
+            "/clients/",
+            "/example/",
+            "/examples/",
+            "/extension/",
+            "/extensions/",
+            "/plugin/",
+            "/plugins/",
+            "/sdk/",
+            "/sdks/",
+        )
+    )
+
+
 def _is_schema_path(lower_path: str, name: str) -> bool:
     return name.endswith(".schema.json") or "/schemas/" in lower_path
 
@@ -390,7 +500,7 @@ def _is_excluded(path: Path, repo_root: Path) -> bool:
 def _is_supported_text_file(path: Path) -> bool:
     name = path.name.lower()
     suffix = path.suffix.lower()
-    return suffix in TEXT_EXTENSIONS or _is_readme_file(name, suffix) or name in CONFIG_FILE_NAMES
+    return suffix in TEXT_EXTENSIONS or _is_readme_file(name, suffix) or name in CONFIG_FILE_NAMES or name in EXTENSIONLESS_TEXT_FILE_NAMES
 
 
 def _read_artifact_text(path: Path) -> str | None:
@@ -469,7 +579,19 @@ def _likely_signal_value(artifact_type: str, relative_path: str) -> str:
         or artifact_type in {"run_manifest", "data_manifest"}
     ):
         return "low"
-    if artifact_type in {"README", "architecture_document", "model_card", "failure_analysis", "test_file", "CI_workflow"}:
+    if artifact_type in {
+        "README",
+        "architecture_document",
+        "backend_service",
+        "data_pipeline",
+        "failure_analysis",
+        "infrastructure_config",
+        "integration_artifact",
+        "model_card",
+        "release_artifact",
+        "test_file",
+        "CI_workflow",
+    }:
         return "high"
     if artifact_type in {"technical_writeup", "source_code", "configuration_file", "evaluation_script", "notebook_source"}:
         return "medium"
@@ -483,9 +605,9 @@ def _artifact_notes(artifact_type: str) -> str:
 
 
 def _chunk_artifact(repo_id: str, artifact: dict[str, Any], text: str) -> list[dict[str, Any]]:
+    if not text.strip():
+        return []
     lines = text.splitlines()
-    if not lines:
-        lines = [""]
     chunks: list[dict[str, Any]] = []
     chunk_size = 80
     for start in range(0, len(lines), chunk_size):

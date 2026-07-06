@@ -13,7 +13,7 @@ or private traits, or treat popularity metrics as competence metrics. It turns
 public repository artifacts into reviewable evidence, behaviour signals,
 evidence gaps, role-family discussion routes, and follow-up questions.
 
-## V0.6 Shape
+## V0.7 Shape
 
 The canonical workflow is `workflows/workovercv.yml`. The shared runtime surface
 is documented in `docs/runtime_contract.md`. Agent adapters under `adapters/`
@@ -154,7 +154,7 @@ A valid final report renders as:
 
 ## Status
 
-V0.6 is a local proof of concept. GitHub discovery is public and
+V0.7 is a local proof of concept. GitHub discovery is public and
 unauthenticated. Private repositories, authenticated GitHub access, hosted
 services, web UI, live GitHub fetching during local scans, and API-backed LLM
-execution are out of scope for v0.6.
+execution are out of scope for v0.7.

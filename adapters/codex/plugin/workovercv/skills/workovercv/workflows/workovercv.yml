@@ -1,5 +1,5 @@
 id: workovercv.repository-employment-signal
-version: 0.6.0
+version: 0.7.0
 description: >
   Produce evidence-bounded work behaviour profile reports from public technical
   repository artifacts.
@@ -111,5 +111,5 @@ non_goals:
   - production-readiness certification
   - legal compliance tool
   - popularity metric as competence metric
-  - private repository analysis in v0.6
-  - API-backed LLM execution in v0.6
+  - private repository analysis in v0.7
+  - API-backed LLM execution in v0.7

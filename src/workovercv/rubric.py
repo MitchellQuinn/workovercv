@@ -41,6 +41,7 @@ class SignalSpec:
     caveats: str
     max_items: int = 5
     max_per_repo: int = 2
+    require_category_fit: bool = False
 
 
 @dataclass(frozen=True)
@@ -132,6 +133,103 @@ SIGNAL_SPECS = [
         claim_text="The reviewed repositories include product or reviewer positioning material.",
         caveats="Public packaging does not by itself prove user adoption or product-market fit.",
     ),
+    SignalSpec(
+        key="backend-service-boundaries",
+        category="backend_service_design",
+        label="Shapes backend service surfaces for inspection",
+        artifact_types=["backend_service", "architecture_document", "configuration_file"],
+        evidence_summary="Backend service, route, handler, API, or service-boundary artifacts expose server-side structure and operating assumptions.",
+        implication="This suggests a working style that makes backend interfaces, request paths, or service responsibilities inspectable.",
+        claim_text="The reviewed repositories include backend service design evidence.",
+        caveats="Static backend artifacts do not prove production traffic handling, operational ownership, or scale characteristics.",
+        require_category_fit=True,
+    ),
+    SignalSpec(
+        key="test-strategy-automation",
+        category="test_strategy_and_automation",
+        label="Uses automated checks as reviewable strategy evidence",
+        artifact_types=["test_file", "CI_workflow", "technical_writeup", "configuration_file"],
+        evidence_summary="Test, CI, smoke, integration, or test-strategy artifacts make automated verification workflow visible.",
+        implication="This suggests attention to repeatable verification and test strategy that reviewers can inspect.",
+        claim_text="The reviewed repositories include test automation or test strategy evidence.",
+        caveats="Public test artifacts do not prove complete quality strategy, production reliability, or private release gates.",
+        require_category_fit=True,
+    ),
+    SignalSpec(
+        key="data-pipeline-engineering",
+        category="data_pipeline_engineering",
+        label="Makes data movement and transformation paths inspectable",
+        artifact_types=["data_pipeline", "data_manifest", "configuration_file", "source_code"],
+        evidence_summary="Pipeline, ingest, preprocessing, dataset, transform, migration, or data manifest artifacts expose data-flow decisions.",
+        implication="This suggests a tendency to turn data movement and transformation work into reviewable, repeatable artifacts.",
+        claim_text="The reviewed repositories include data pipeline engineering evidence.",
+        caveats="Repository data-flow artifacts do not prove data quality, lineage completeness, privacy compliance, or production freshness.",
+        require_category_fit=True,
+    ),
+    SignalSpec(
+        key="ml-operations-platform",
+        category="ml_operations_and_platform",
+        label="Connects ML artifacts to operational review surfaces",
+        artifact_types=[
+            "training_script",
+            "inference_script",
+            "evaluation_script",
+            "model_card",
+            "run_manifest",
+            "data_manifest",
+            "infrastructure_config",
+            "configuration_file",
+        ],
+        evidence_summary="Training, inference, evaluation, model-card, run-manifest, data-manifest, or deployment artifacts expose ML operational context.",
+        implication="This suggests attention to the handoff between model work, runtime surfaces, and reproducibility or deployment context.",
+        claim_text="The reviewed repositories include ML operations or platform evidence.",
+        caveats="Static repository artifacts do not prove deployed model reliability, monitoring quality, or production ownership.",
+        require_category_fit=True,
+    ),
+    SignalSpec(
+        key="technical-communication",
+        category="technical_communication",
+        label="Communicates technical context for handoff and review",
+        artifact_types=["README", "technical_writeup", "architecture_document"],
+        evidence_summary="Guides, setup notes, architecture docs, tutorials, handoff notes, or technical writeups preserve review context.",
+        implication="This suggests a working style that externalises technical context for other readers and future maintainers.",
+        claim_text="The reviewed repositories include technical communication evidence.",
+        caveats="Public technical documentation does not directly prove workplace communication, mentoring, or stakeholder alignment.",
+        require_category_fit=True,
+    ),
+    SignalSpec(
+        key="build-release-automation",
+        category="build_release_and_automation",
+        label="Exposes build and release workflow surfaces",
+        artifact_types=["release_artifact", "CI_workflow", "configuration_file"],
+        evidence_summary="Release notes, changelog, CI, build, package, or automation configuration artifacts make release workflow visible.",
+        implication="This suggests attention to packaging, build repeatability, and release context that reviewers can inspect.",
+        claim_text="The reviewed repositories include build, release, or automation evidence.",
+        caveats="Public build and release artifacts do not prove private release authority, incident response, or production deployment ownership.",
+        require_category_fit=True,
+    ),
+    SignalSpec(
+        key="platform-infrastructure",
+        category="platform_and_infrastructure",
+        label="Makes platform and infrastructure assumptions explicit",
+        artifact_types=["infrastructure_config", "CI_workflow", "configuration_file", "technical_writeup"],
+        evidence_summary="Container, deployment, Terraform, Kubernetes, Helm, compose, ops, or infrastructure configuration artifacts expose platform assumptions.",
+        implication="This suggests a tendency to make environment, deployment, and infrastructure constraints inspectable.",
+        claim_text="The reviewed repositories include platform or infrastructure evidence.",
+        caveats="Repository infrastructure artifacts do not prove production access, operational ownership, security posture, or service reliability.",
+        require_category_fit=True,
+    ),
+    SignalSpec(
+        key="integration-extensibility",
+        category="integration_and_extensibility",
+        label="Builds integration surfaces for other technical users",
+        artifact_types=["integration_artifact", "README", "technical_writeup", "configuration_file", "source_code"],
+        evidence_summary="Adapter, plugin, extension, SDK, client, example, or integration artifacts expose extension points and integration workflow.",
+        implication="This suggests attention to connection points where other systems or developers need to connect, extend, or embed the work.",
+        claim_text="The reviewed repositories include integration or extensibility evidence.",
+        caveats="Public integration artifacts do not prove partner-facing delivery, support load, or private integration complexity.",
+        require_category_fit=True,
+    ),
 ]
 
 
@@ -144,6 +242,14 @@ CATEGORY_REVIEW_LENS = {
     "maintainability": "founders can inspect whether the work is organized for handoff and repeated modification",
     "experimentation_and_learning": "research-oriented reviewers can discuss experiment design, iteration, and failure analysis",
     "product_packaging": "reviewers can identify whether the work is framed for users, reviewers, or adapter consumers",
+    "backend_service_design": "backend reviewers can inspect service boundaries, request paths, and server-side responsibilities",
+    "test_strategy_and_automation": "reviewers can discuss test strategy and automation without treating public tests as complete quality proof",
+    "data_pipeline_engineering": "data reviewers can inspect data movement, transformation, and manifest evidence",
+    "ml_operations_and_platform": "ML platform reviewers can discuss the handoff between model artifacts, runtime surfaces, and deployment context",
+    "technical_communication": "reviewers can inspect how technical context is preserved for handoff and later review",
+    "build_release_and_automation": "reviewers can inspect build, release, and automation surfaces",
+    "platform_and_infrastructure": "platform reviewers can inspect environment, deployment, and infrastructure assumptions",
+    "integration_and_extensibility": "reviewers can inspect adapter, SDK, plugin, client, or extension surfaces",
     "development_cadence": "reviewers can discuss public work rhythm without treating speed as competence",
     "authorship_bounds": "reviewers should keep authorship claims bounded to public repository evidence",
 }
@@ -215,6 +321,96 @@ ROLE_SPECS = [
         ],
         required_any=["product_packaging"],
     ),
+    RoleSpec(
+        role="Backend Engineer",
+        categories=[
+            "backend_service_design",
+            "implementation_execution",
+            "system_design",
+            "validation_and_reliability",
+            "maintainability",
+            "documentation_and_handoff",
+        ],
+        required_any=["backend_service_design"],
+    ),
+    RoleSpec(
+        role="Test Automation Engineer",
+        categories=[
+            "test_strategy_and_automation",
+            "validation_and_reliability",
+            "build_release_and_automation",
+            "documentation_and_handoff",
+            "maintainability",
+        ],
+        required_any=["test_strategy_and_automation"],
+    ),
+    RoleSpec(
+        role="Data Engineer",
+        categories=[
+            "data_pipeline_engineering",
+            "measurement_and_evaluation",
+            "implementation_execution",
+            "maintainability",
+            "documentation_and_handoff",
+        ],
+        required_any=["data_pipeline_engineering"],
+    ),
+    RoleSpec(
+        role="MLOps / ML Platform Engineer",
+        categories=[
+            "ml_operations_and_platform",
+            "measurement_and_evaluation",
+            "validation_and_reliability",
+            "platform_and_infrastructure",
+            "build_release_and_automation",
+            "documentation_and_handoff",
+        ],
+        required_any=["ml_operations_and_platform"],
+    ),
+    RoleSpec(
+        role="Technical Documentation Engineer",
+        categories=[
+            "technical_communication",
+            "documentation_and_handoff",
+            "system_design",
+            "product_packaging",
+            "maintainability",
+        ],
+        required_any=["technical_communication"],
+    ),
+    RoleSpec(
+        role="Build / Release Engineer",
+        categories=[
+            "build_release_and_automation",
+            "validation_and_reliability",
+            "platform_and_infrastructure",
+            "maintainability",
+            "documentation_and_handoff",
+        ],
+        required_any=["build_release_and_automation"],
+    ),
+    RoleSpec(
+        role="Platform Engineer",
+        categories=[
+            "platform_and_infrastructure",
+            "build_release_and_automation",
+            "validation_and_reliability",
+            "system_design",
+            "documentation_and_handoff",
+        ],
+        required_any=["platform_and_infrastructure"],
+    ),
+    RoleSpec(
+        role="Integration / Solutions Engineer",
+        categories=[
+            "integration_and_extensibility",
+            "product_packaging",
+            "documentation_and_handoff",
+            "implementation_execution",
+            "validation_and_reliability",
+        ],
+        required_any=["integration_and_extensibility"],
+    ),
 ]
 
 ROLE_NARRATIVES = {
@@ -259,6 +455,62 @@ ROLE_NARRATIVES = {
         "behaviour": "The observable match is tool-shaped work that exposes installation, invocation, extension points, and failure surfaces for other engineers.",
         "contribution": "package technical workflows so other engineers can install, inspect, run, and extend them with less hidden context",
         "probe": "Ask for a tool-user walkthrough that covers setup friction, extension points, and failure modes.",
+    },
+    "Backend Engineer": {
+        "focus": "service boundaries, server-side implementation, API surfaces, validation checks, and maintainable backend structure",
+        "why": "Backend-engineering fit is worth discussing when service, API, route, handler, or server-side boundary artifacts make backend responsibilities visible",
+        "behaviour": "The observable match is backend-oriented work that makes request paths, service responsibilities, configuration, and reviewable checks visible in repository artifacts.",
+        "contribution": "contribute backend service work with inspectable interfaces, bounded runtime assumptions, and reviewable validation context",
+        "probe": "Ask for a backend walkthrough that traces one request or job through interfaces, validation, error handling, and operational assumptions.",
+    },
+    "Test Automation Engineer": {
+        "focus": "test strategy, automated checks, CI workflow, fixtures, and repeatable verification context",
+        "why": "Test-automation fit is worth discussing when tests, CI, fixtures, smoke checks, or strategy notes make verification workflow visible",
+        "behaviour": "The observable match is verification work that turns expected behavior, runtime checks, or release gates into repeatable artifacts reviewers can inspect.",
+        "contribution": "build and maintain reviewable automated checks that clarify expected behavior, test scope, and validation limits",
+        "probe": "Ask for a test-strategy walkthrough that covers what is checked, what is deliberately out of scope, and how failures are investigated.",
+    },
+    "Data Engineer": {
+        "focus": "data movement, preprocessing, transforms, manifests, schemas, and repeatable data workflow",
+        "why": "Data-engineering fit is worth discussing when ingest, preprocessing, dataset, pipeline, transform, migration, or data manifest artifacts expose data-flow decisions",
+        "behaviour": "The observable match is data-oriented engineering that makes movement, transformation, and assumptions about datasets inspectable.",
+        "contribution": "turn data movement and transformation work into reviewable pipeline artifacts with visible assumptions and follow-up questions",
+        "probe": "Ask for a data-flow walkthrough from source assumptions through transformation, validation, and downstream use.",
+    },
+    "MLOps / ML Platform Engineer": {
+        "focus": "model runtime surfaces, training and inference workflow, evaluation context, deployment assumptions, and reproducibility records",
+        "why": "MLOps or ML-platform fit is worth discussing when model, training, inference, evaluation, run, data, or deployment artifacts connect ML work to operational review surfaces",
+        "behaviour": "The observable match is ML-adjacent platform work that links model artifacts, runtime entry points, reproducibility records, and deployment context.",
+        "contribution": "make ML workflows more inspectable by connecting model, data, runtime, evaluation, and platform assumptions",
+        "probe": "Ask for an ML workflow walkthrough from model or data assumptions through runtime packaging, evaluation, deployment limits, and monitoring expectations.",
+    },
+    "Technical Documentation Engineer": {
+        "focus": "technical guides, setup context, architecture explanation, handoff notes, and reviewer-oriented writing",
+        "why": "Technical-documentation fit is worth discussing when guides, setup notes, architecture docs, tutorials, or handoff artifacts preserve technical context",
+        "behaviour": "The observable match is technical communication that helps later readers understand purpose, setup, boundaries, and inspection paths.",
+        "contribution": "turn implementation and design context into durable technical documentation that supports review, setup, and handoff",
+        "probe": "Ask for a documentation walkthrough that explains the intended reader, omitted context, and how the document changed after feedback.",
+    },
+    "Build / Release Engineer": {
+        "focus": "build automation, CI workflow, package configuration, changelog or release notes, and release repeatability",
+        "why": "Build or release fit is worth discussing when CI, build configuration, package surfaces, changelog, or release-note artifacts make release workflow visible",
+        "behaviour": "The observable match is automation work that exposes build steps, packaging assumptions, release context, or repeatable checks.",
+        "contribution": "improve build and release workflows by making automation, packaging, and release context inspectable",
+        "probe": "Ask for a release walkthrough that covers build inputs, validation gates, versioning decisions, and rollback or failure handling.",
+    },
+    "Platform Engineer": {
+        "focus": "containers, deployment manifests, infrastructure configuration, CI, and environment assumptions",
+        "why": "Platform-engineering fit is worth discussing when container, deployment, Terraform, Kubernetes, Helm, compose, CI, or ops artifacts expose platform assumptions",
+        "behaviour": "The observable match is platform-oriented work that makes environment, deployment, and infrastructure constraints visible for technical review.",
+        "contribution": "make platform and deployment assumptions explicit through inspectable configuration, automation, and operational context",
+        "probe": "Ask for an environment walkthrough that covers deployment assumptions, configuration boundaries, failure modes, and ownership limits.",
+    },
+    "Integration / Solutions Engineer": {
+        "focus": "adapters, plugins, SDKs, clients, examples, extension points, and integration documentation",
+        "why": "Integration or solutions fit is worth discussing when adapters, plugins, SDKs, clients, examples, or extension artifacts show how other systems connect to the work",
+        "behaviour": "The observable match is integration-oriented work that exposes connection points, setup paths, extension behavior, and failure surfaces for other technical users.",
+        "contribution": "help other systems or developers connect to technical workflows through inspectable adapters, clients, examples, and extension points",
+        "probe": "Ask for an integration walkthrough that covers the external assumptions, setup path, extension points, and failure modes.",
     },
 }
 
@@ -653,6 +905,8 @@ class _AssessmentBuilder:
             for artifact in all_candidates
             if not _is_bundle_filler(artifact) and _fits_signal_category(artifact, spec.category)
         ]
+        if not candidates and spec.require_category_fit:
+            return []
         if not candidates:
             candidates = [artifact for artifact in all_candidates if not _is_bundle_filler(artifact)]
         if not candidates:
@@ -955,6 +1209,22 @@ def _category_path_penalty(category: str, artifact_type: str, path: str) -> int:
         penalty -= 8
     if category == "product_packaging" and any(token in path for token in ("readme", "adapter", "plugin", "skill")):
         penalty -= 8
+    if category == "backend_service_design" and any(token in path for token in ("api", "server", "service", "route", "controller", "handler")):
+        penalty -= 10
+    if category == "test_strategy_and_automation" and any(token in path for token in ("test", "spec", "ci", "smoke", "e2e", "integration")):
+        penalty -= 10
+    if category == "data_pipeline_engineering" and any(token in path for token in ("data", "dataset", "etl", "ingest", "pipeline", "preprocess", "transform", "migration")):
+        penalty -= 10
+    if category == "ml_operations_and_platform" and any(token in path for token in ("model", "train", "infer", "predict", "eval", "run_manifest", "deploy", "serving")):
+        penalty -= 10
+    if category == "technical_communication" and any(token in path for token in ("docs/", "guide", "handbook", "handoff", "setup", "tutorial", "architecture", "design")):
+        penalty -= 10
+    if category == "build_release_and_automation" and any(token in path for token in ("build", "release", "changelog", "ci", "workflow", "package", "lock")):
+        penalty -= 10
+    if category == "platform_and_infrastructure" and any(token in path for token in ("docker", "container", "deploy", "helm", "k8s", "kubernetes", "ops", "terraform")):
+        penalty -= 10
+    if category == "integration_and_extensibility" and any(token in path for token in ("adapter", "client", "example", "extension", "plugin", "sdk")):
+        penalty -= 10
     if artifact_type == "notebook_source":
         penalty += 4
     return penalty
@@ -1007,6 +1277,47 @@ def _fits_signal_category(artifact: dict[str, Any], category: str) -> bool:
         ):
             return False
         return True
+    if category == "backend_service_design":
+        return artifact_type == "backend_service" or any(
+            token in path for token in ("api", "server", "service", "services", "route", "controller", "handler")
+        )
+    if category == "test_strategy_and_automation":
+        return artifact_type in {"test_file", "CI_workflow"} or any(
+            token in path for token in ("test", "spec", "smoke", "e2e", "integration", "ci", "workflow")
+        )
+    if category == "data_pipeline_engineering":
+        return artifact_type == "data_pipeline" or any(
+            token in path for token in ("data", "dataset", "etl", "ingest", "migration", "pipeline", "preprocess", "transform")
+        )
+    if category == "ml_operations_and_platform":
+        if artifact_type == "data_manifest" and not any(
+            token in path for token in ("data", "dataset", "metric", "model", "train", "preprocess", "eval", "run")
+        ):
+            return False
+        return artifact_type in {
+            "training_script",
+            "inference_script",
+            "evaluation_script",
+            "model_card",
+            "run_manifest",
+        } or any(token in path for token in ("model", "train", "infer", "predict", "eval", "serving", "deploy", "run_manifest"))
+    if category == "technical_communication":
+        return any(
+            token in path
+            for token in ("docs/", "guide", "handbook", "handoff", "manual", "setup", "tutorial", "walkthrough", "architecture", "design")
+        )
+    if category == "build_release_and_automation":
+        return artifact_type in {"release_artifact", "CI_workflow"} or any(
+            token in path for token in ("build", "release", "changelog", "ci", "workflow", "package", "lock")
+        )
+    if category == "platform_and_infrastructure":
+        return artifact_type == "infrastructure_config" or any(
+            token in path for token in ("container", "deploy", "docker", "helm", "k8s", "kubernetes", "ops", "terraform")
+        )
+    if category == "integration_and_extensibility":
+        return artifact_type == "integration_artifact" or any(
+            token in path for token in ("adapter", "client", "example", "extension", "plugin", "sdk")
+        )
     return True
 
 
@@ -1145,6 +1456,14 @@ def _claim_type_for_category(category: str) -> str:
         "maintainability": "process",
         "experimentation_and_learning": "reproducibility",
         "product_packaging": "employment_positioning",
+        "backend_service_design": "architecture",
+        "test_strategy_and_automation": "process",
+        "data_pipeline_engineering": "capability",
+        "ml_operations_and_platform": "reproducibility",
+        "technical_communication": "process",
+        "build_release_and_automation": "process",
+        "platform_and_infrastructure": "architecture",
+        "integration_and_extensibility": "capability",
         "development_cadence": "process",
         "authorship_bounds": "limitation",
     }[category]
@@ -1192,7 +1511,7 @@ def _gaps_from_context(
     handoff_ids = [
         signal["signal_id"]
         for signal in signals
-        if signal.get("category") in {"documentation_and_handoff", "product_packaging"}
+        if signal.get("category") in {"documentation_and_handoff", "product_packaging", "technical_communication", "integration_and_extensibility"}
     ][:2]
     if handoff_ids:
         add_gap(
@@ -1343,6 +1662,14 @@ def _role_evidence_phrase(signals: list[dict[str, Any]]) -> str:
         "maintainability": "maintainability-oriented project structure",
         "experimentation_and_learning": "experiment or failure-analysis traces",
         "product_packaging": "packaging and usage context",
+        "backend_service_design": "backend service-boundary artifacts",
+        "test_strategy_and_automation": "test automation and strategy records",
+        "data_pipeline_engineering": "data pipeline artifacts",
+        "ml_operations_and_platform": "ML operations and platform artifacts",
+        "technical_communication": "technical communication artifacts",
+        "build_release_and_automation": "build and release automation records",
+        "platform_and_infrastructure": "platform and infrastructure configuration",
+        "integration_and_extensibility": "integration and extensibility artifacts",
     }
     categories = _unique(signal["category"] for signal in signals if signal.get("category") in category_phrases)
     phrases = [category_phrases[category] for category in categories[:5]]
@@ -1379,7 +1706,7 @@ def _executive_work_profile(
         f"Across {artifact_count} collected artifact(s) from {repo_count} repository record(s), "
         "the reviewed work suggests an engineer who tends to make technical work inspectable"
     )
-    if categories & {"documentation_and_handoff", "system_design", "product_packaging"}:
+    if categories & {"documentation_and_handoff", "system_design", "product_packaging", "technical_communication", "integration_and_extensibility"}:
         opening += ": project purpose, boundaries, reviewer context, and packaging are repeatedly externalised into durable artifacts"
     else:
         opening += " within the limits of the selected public repository evidence"
@@ -1388,9 +1715,13 @@ def _executive_work_profile(
     evidence_patterns: list[str] = []
     if "implementation_execution" in categories:
         evidence_patterns.append("runnable code surfaces")
-    if categories & {"validation_and_reliability", "measurement_and_evaluation"}:
+    if categories & {"backend_service_design", "platform_and_infrastructure", "integration_and_extensibility"}:
+        evidence_patterns.append("service, platform, or integration surfaces")
+    if categories & {"validation_and_reliability", "measurement_and_evaluation", "test_strategy_and_automation"}:
         evidence_patterns.append("tests, metrics, manifests, or evaluation records")
-    if "maintainability" in categories:
+    if categories & {"data_pipeline_engineering", "ml_operations_and_platform"}:
+        evidence_patterns.append("data, ML, or operational workflow records")
+    if categories & {"maintainability", "build_release_and_automation"}:
         evidence_patterns.append("project structure that supports later modification")
     if "experimentation_and_learning" in categories:
         evidence_patterns.append("experiment, model, notebook, or failure-analysis traces")
@@ -1419,6 +1750,14 @@ def _executive_confidence_sentence(signals: list[dict[str, Any]]) -> str:
         "maintainability": "maintainability habits",
         "experimentation_and_learning": "experimentation habits",
         "product_packaging": "technical packaging habits",
+        "backend_service_design": "backend service design habits",
+        "test_strategy_and_automation": "test automation habits",
+        "data_pipeline_engineering": "data pipeline habits",
+        "ml_operations_and_platform": "ML operations habits",
+        "technical_communication": "technical communication habits",
+        "build_release_and_automation": "build and release habits",
+        "platform_and_infrastructure": "platform and infrastructure habits",
+        "integration_and_extensibility": "integration and extensibility habits",
     }
     strongest = [
         confidence_by_theme[signal["category"]]
@@ -1497,8 +1836,20 @@ def _engineering_habits(signals: list[dict[str, Any]]) -> list[dict[str, Any]]:
         (
             "packaging_for_technical_readers",
             "Packaging work for technical readers",
-            ["product_packaging", "documentation_and_handoff"],
+            ["product_packaging", "documentation_and_handoff", "technical_communication", "integration_and_extensibility"],
             "Packaging and documentation evidence frames the work for readers who need setup context, usage paths, and points to interrogate.",
+        ),
+        (
+            "automating_delivery_and_platform_context",
+            "Automating delivery and platform context",
+            ["build_release_and_automation", "platform_and_infrastructure", "ml_operations_and_platform"],
+            "Build, release, platform, or ML operations evidence makes runtime and delivery assumptions available for technical review.",
+        ),
+        (
+            "shaping_services_and_data_flows",
+            "Shaping services and data flows",
+            ["backend_service_design", "data_pipeline_engineering", "integration_and_extensibility"],
+            "Service, data-flow, and integration evidence makes system entry points and movement of information easier to inspect.",
         ),
     ]
     habits: list[dict[str, Any]] = []
@@ -1538,10 +1889,16 @@ def _problem_solving_style(signals: list[dict[str, Any]]) -> dict[str, Any]:
         signals,
         [
             "system_design",
+            "backend_service_design",
+            "data_pipeline_engineering",
             "experimentation_and_learning",
             "measurement_and_evaluation",
+            "ml_operations_and_platform",
             "implementation_execution",
             "validation_and_reliability",
+            "test_strategy_and_automation",
+            "platform_and_infrastructure",
+            "integration_and_extensibility",
             "maintainability",
         ],
     ) or signals[:1]
@@ -1551,8 +1908,12 @@ def _problem_solving_style(signals: list[dict[str, Any]]) -> dict[str, Any]:
         mechanisms.append("explicit boundaries")
     if "implementation_execution" in categories:
         mechanisms.append("runnable implementations")
-    if categories & {"validation_and_reliability", "measurement_and_evaluation"}:
+    if categories & {"backend_service_design", "platform_and_infrastructure", "integration_and_extensibility"}:
+        mechanisms.append("bounded service, platform, or integration surfaces")
+    if categories & {"validation_and_reliability", "measurement_and_evaluation", "test_strategy_and_automation"}:
         mechanisms.append("checks, metrics, or reproducibility records")
+    if categories & {"data_pipeline_engineering", "ml_operations_and_platform"}:
+        mechanisms.append("data, model, or operational workflow traces")
     if "experimentation_and_learning" in categories:
         mechanisms.append("experiment or failure-analysis traces")
     mechanism_sentence = (
@@ -1562,7 +1923,15 @@ def _problem_solving_style(signals: list[dict[str, Any]]) -> dict[str, Any]:
     )
     iteration_sentence = (
         "Where exploratory artifacts are present, the work leaves assumptions, failure modes, or measurement context available for review rather than relying on broad unsupported claims."
-        if categories & {"experimentation_and_learning", "measurement_and_evaluation", "validation_and_reliability"}
+        if categories & {
+            "experimentation_and_learning",
+            "measurement_and_evaluation",
+            "validation_and_reliability",
+            "test_strategy_and_automation",
+            "data_pipeline_engineering",
+            "ml_operations_and_platform",
+            "build_release_and_automation",
+        }
         else "The available public evidence is too narrow to make a strong claim about experimentation or iteration style."
     )
     summary = (
@@ -1769,7 +2138,17 @@ def _signal_label_phrase(signals: list[dict[str, Any]]) -> str:
 
 
 def _category_label(value: str) -> str:
-    return value.replace("_", " ").replace("-", " ").title()
+    labels = {
+        "backend_service_design": "Backend service design",
+        "test_strategy_and_automation": "Test strategy and automation",
+        "data_pipeline_engineering": "Data pipeline engineering",
+        "ml_operations_and_platform": "MLOps and ML platform",
+        "technical_communication": "Technical communication",
+        "build_release_and_automation": "Build, release, and automation",
+        "platform_and_infrastructure": "Platform and infrastructure",
+        "integration_and_extensibility": "Integration and extensibility",
+    }
+    return labels.get(value, value.replace("_", " ").replace("-", " ").title())
 
 
 def _gaps_by_signal(gaps: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
@@ -1864,6 +2243,14 @@ def _follow_up_for_category(category: str) -> str:
     return {
         "testing_and_reliability": "Ask for the test strategy, CI expectations, or reliability checks used outside the collected corpus.",
         "collaboration_or_handoff": "Ask for an example of reviewed team work, handoff notes, or pull request discussion.",
+        "backend_service_design": "Ask for a backend walkthrough covering service boundaries, runtime assumptions, and validation.",
+        "test_strategy_and_automation": "Ask for the test strategy, CI expectations, and failure-investigation workflow used outside the collected corpus.",
+        "data_pipeline_engineering": "Ask for a data-flow walkthrough covering source assumptions, transformations, validation, and downstream use.",
+        "ml_operations_and_platform": "Ask how model, data, evaluation, runtime, deployment, and monitoring assumptions are connected outside the public corpus.",
+        "technical_communication": "Ask who the technical documentation was written for and how it changed after review or user feedback.",
+        "build_release_and_automation": "Ask for a release walkthrough covering build inputs, validation gates, versioning, and failure handling.",
+        "platform_and_infrastructure": "Ask for an environment walkthrough covering deployment assumptions, configuration boundaries, and operational ownership limits.",
+        "integration_and_extensibility": "Ask for an integration walkthrough covering external assumptions, setup, extension points, and failure modes.",
     }.get(category, f"Ask for additional evidence about {category}.")
 
 

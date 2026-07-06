@@ -5,7 +5,7 @@ or local repository data, creates a review corpus, collects bounded chronology
 input, renders Work Behaviour Profile Markdown and PDF files, and validates
 artifacts written by deterministic or agentic analysis.
 
-The CLI does not call an LLM provider in v0.6. LLM judgement work is performed
+The CLI does not call an LLM provider in v0.7. LLM judgement work is performed
 by an agent adapter against the canonical workflow in `workflows/workovercv.yml`.
 
 ## Commands
@@ -51,7 +51,7 @@ workovercv analyze --run /path/to/run_dir
 
 `analyze` builds deterministic analysis artifacts for a collected run. It writes
 structured ledgers, `role_family_fit.json`, compatibility `mitigations.jsonl`
-gap follow-ups, and v0.6 `report.json`, then records deterministic analysis
+gap follow-ups, and v0.7 `report.json`, then records deterministic analysis
 provenance in `run_manifest.json`. Agent-authored analysis remains valid when
 the required artifacts are written manually and pass validation.
 
@@ -68,7 +68,7 @@ evidence can cite explicit run-boundary artifacts.
 workovercv render --run /path/to/run_dir
 ```
 
-`render` converts v0.6 `report.json` into audit-oriented `report.md`, writes
+`render` converts v0.7 `report.json` into audit-oriented `report.md`, writes
 human-facing `summary-report.md`, and writes `screening_brief.md`, a cautious
 review guide derived from the validated report, role-family fit entries, signal
 ledger, evidence map, gaps, and gap follow-ups. It also writes `report.pdf`,
@@ -91,7 +91,7 @@ workovercv validate --run /path/to/run_dir
 ```
 
 `validate` checks required artifacts, PDF presence and header validity,
-structured records, cross references, v0.6 report shape, allowed Markdown
+structured records, cross references, v0.7 report shape, allowed Markdown
 headings, role-family limits, gap follow-ups, red-team status, prohibited
 wording, hiring-decision language, old-heading regressions, and raw chronology
 leakage into final Markdown report outputs.

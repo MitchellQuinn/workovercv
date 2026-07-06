@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 WORKFLOW_ID = "workovercv.repository-employment-signal"
-WORKFLOW_VERSION = "0.6.0"
+WORKFLOW_VERSION = "0.7.0"
 TOOL_NAME = "workovercv"
 SUMMARY_REPORT_ARTIFACT = "summary-report.md"
 SCREENING_BRIEF_ARTIFACT = "screening_brief.md"
@@ -110,6 +110,14 @@ SIGNAL_CATEGORIES = [
     "maintainability",
     "experimentation_and_learning",
     "product_packaging",
+    "backend_service_design",
+    "test_strategy_and_automation",
+    "data_pipeline_engineering",
+    "ml_operations_and_platform",
+    "technical_communication",
+    "build_release_and_automation",
+    "platform_and_infrastructure",
+    "integration_and_extensibility",
     "development_cadence",
     "authorship_bounds",
 ]

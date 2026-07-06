@@ -101,10 +101,18 @@ Use only the closed signal categories:
 - `maintainability`
 - `experimentation_and_learning`
 - `product_packaging`
+- `backend_service_design`
+- `test_strategy_and_automation`
+- `data_pipeline_engineering`
+- `ml_operations_and_platform`
+- `technical_communication`
+- `build_release_and_automation`
+- `platform_and_infrastructure`
+- `integration_and_extensibility`
 - `development_cadence`
 - `authorship_bounds`
 
-For deterministic v0.6 output, treat `development_cadence` and
+For deterministic v0.7 output, treat `development_cadence` and
 `authorship_bounds` as meta-level interpretation limits. Do not emit them as
 ordinary observed work behaviour signals in `report.json`.
 
