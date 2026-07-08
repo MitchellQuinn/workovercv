@@ -18,6 +18,11 @@ from .run_manifest import update_run_manifest
 
 ReportMode = Literal["summary", "audit"]
 
+WORKFLOW_ATTRIBUTION_NOTE = (
+    "*Generated with the ”WorkOverCV” agentic workflow, available at: "
+    "https://github.com/MitchellQuinn/workovercv*"
+)
+
 
 @dataclass(frozen=True)
 class _RenderContext:
@@ -134,6 +139,7 @@ def render_summary_report_markdown(
     _validated_report_title(report)
     context = _RenderContext(evidence or [], artifacts or [])
     lines: list[str] = ["# Work Behaviour Profile Summary", ""]
+    _render_workflow_attribution(lines)
     _render_summary_scope(lines, report.get("scope_and_evidence_base"), report.get("analysis_model_information"))
     _render_summary_executive_profile(lines, report, context)
     _render_summary_top_signals(lines, report.get("observed_work_behaviour_signals"), context)
@@ -156,6 +162,7 @@ def _validated_report_title(report: dict[str, Any]) -> str:
 
 def _render_compact_report_markdown(report: dict[str, Any], context: _RenderContext, title: str) -> str:
     lines: list[str] = [f"# {title}", ""]
+    _render_workflow_attribution(lines)
     _render_scope(lines, report.get("scope_and_evidence_base"), report.get("analysis_model_information"))
     _render_how_to_use(lines)
     _render_text_section(lines, "Executive Work Profile", report.get("executive_work_profile"))
@@ -173,6 +180,7 @@ def _render_compact_report_markdown(report: dict[str, Any], context: _RenderCont
 
 def _render_audit_report_markdown(report: dict[str, Any], context: _RenderContext, title: str) -> str:
     lines: list[str] = [f"# {title}", ""]
+    _render_workflow_attribution(lines)
     _render_scope(lines, report.get("scope_and_evidence_base"), report.get("analysis_model_information"))
     _render_how_to_use(lines)
     _render_text_section(lines, "Executive Work Profile", report.get("executive_work_profile"))
@@ -384,6 +392,8 @@ def render_screening_brief_markdown(
     lines = [
         "# Repository Review Guide",
         "",
+        WORKFLOW_ATTRIBUTION_NOTE,
+        "",
         "This guide translates validated repository evidence into behaviour-based discussion prompts. It is not a decision record, ranking, background check, or pass/fail assessment.",
         "Use missing or limited public evidence as a prompt for follow-up, not as proof of inability.",
         "",
@@ -455,6 +465,10 @@ def render_screening_brief_markdown(
         ]
     )
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _render_workflow_attribution(lines: list[str]) -> None:
+    lines.extend([WORKFLOW_ATTRIBUTION_NOTE, ""])
 
 
 def _render_scope(lines: list[str], scope: Any, analysis_model_information: Any) -> None:

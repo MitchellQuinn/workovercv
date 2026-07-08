@@ -8,7 +8,7 @@ import pytest
 
 from workovercv.io import write_json, write_jsonl
 from workovercv.manifest import write_review_scope
-from workovercv.render import render_report, render_report_markdown
+from workovercv.render import WORKFLOW_ATTRIBUTION_NOTE, render_report, render_report_markdown
 from workovercv.validation import validate_run
 
 
@@ -54,6 +54,9 @@ def test_render_report_outputs_full_and_summary_reports_without_legacy_sections(
     assert "Use this report as a conversation guide" in markdown
     assert "## Evidence Appendix" in markdown
     assert "Analysis model information: Test fixture model information." in markdown
+    assert markdown.count(WORKFLOW_ATTRIBUTION_NOTE) == 1
+    assert markdown.index("# Work Behaviour Profile Report") < markdown.index(WORKFLOW_ATTRIBUTION_NOTE)
+    assert markdown.index(WORKFLOW_ATTRIBUTION_NOTE) < markdown.index("## Scope and Evidence Base")
 
     summary_report = (tmp_path / "summary-report.md").read_text(encoding="utf-8")
     for earlier, later in zip(SUMMARY_REPORT_HEADINGS, SUMMARY_REPORT_HEADINGS[1:]):
@@ -65,11 +68,17 @@ def test_render_report_outputs_full_and_summary_reports_without_legacy_sections(
     assert "Example evidence paths: `example-small/README.md`" in summary_report
     assert "pass/fail" not in summary_report
     assert "| Evidence ID | Repository | Path | Artifact type | Why it matters |" not in summary_report
+    assert summary_report.count(WORKFLOW_ATTRIBUTION_NOTE) == 1
+    assert summary_report.index("# Work Behaviour Profile Summary") < summary_report.index(WORKFLOW_ATTRIBUTION_NOTE)
+    assert summary_report.index(WORKFLOW_ATTRIBUTION_NOTE) < summary_report.index("## Scope")
     for legacy in ("Strengths", "Weaknesses", "Opportunities", "Mitigations of Weaknesses"):
         assert legacy not in summary_report
 
     screening_brief = (tmp_path / "screening_brief.md").read_text(encoding="utf-8")
     assert "# Repository Review Guide" in screening_brief
+    assert screening_brief.count(WORKFLOW_ATTRIBUTION_NOTE) == 1
+    assert screening_brief.index("# Repository Review Guide") < screening_brief.index(WORKFLOW_ATTRIBUTION_NOTE)
+    assert screening_brief.index(WORKFLOW_ATTRIBUTION_NOTE) < screening_brief.index("This guide translates")
     assert "## Behaviour Signals To Discuss" in screening_brief
     assert "## Evidence Gaps To Verify" in screening_brief
     assert "red flag" not in screening_brief.lower()

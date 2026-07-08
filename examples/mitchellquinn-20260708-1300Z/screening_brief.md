@@ -1,5 +1,7 @@
 # Repository Review Guide
 
+*Generated with the ”WorkOverCV” agentic workflow, available at: https://github.com/MitchellQuinn/workovercv*
+
 This guide translates validated repository evidence into behaviour-based discussion prompts. It is not a decision record, ranking, background check, or pass/fail assessment.
 Use missing or limited public evidence as a prompt for follow-up, not as proof of inability.
 

@@ -6,7 +6,7 @@
     "url": "https://github.com/MitchellQuinn",
     "username": "MitchellQuinn"
   },
-  "generated_at": "2026-07-08T10:57:36Z",
+  "generated_at": "2026-07-08T13:00:15Z",
   "repositories": [
     {
       "archived": false,
@@ -169,7 +169,7 @@
       "repo_id": "mitchellquinn-mitchellquinn",
       "selected_for_review": false,
       "selection_reason": "not selected by default because it is a profile README repository",
-      "selection_score": -15,
+      "selection_score": 15,
       "stars": 0,
       "test_presence": "unknown",
       "url": "https://github.com/MitchellQuinn/mitchellquinn",

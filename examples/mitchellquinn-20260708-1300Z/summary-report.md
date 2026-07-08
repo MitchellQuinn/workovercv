@@ -1,5 +1,7 @@
 # Work Behaviour Profile Summary
 
+*Generated with the ”WorkOverCV” agentic workflow, available at: https://github.com/MitchellQuinn/workovercv*
+
 ## Scope
 
 - Candidate URL: https://github.com/MitchellQuinn
