@@ -4,19 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "workovercv"
-version = "0.7.0"
-description = "Agentic workflow for evidence-bounded work behaviour profile reports from public technical repositories."
+version = "0.8.0"
+description = "Evidence-first briefs from explicitly approved public work samples."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 dependencies = [
   "jsonschema>=4.18",
-  "Markdown>=3.10",
-  "PyYAML>=6.0",
-  "weasyprint>=69.0",
 ]
 
 [project.optional-dependencies]
+legacy = ["Markdown>=3.10", "PyYAML>=6.0", "weasyprint>=69.0"]
 test = [
   "pytest>=8.0",
 ]
@@ -29,5 +27,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
-testpaths = ["tests"]
-addopts = "--basetemp=output/.pytest-tmp"
+testpaths = ["tests/test_brief.py", "tests/test_skill_packaging.py"]
+addopts = "--basetemp=.pytest-tmp"
+
+[tool.setuptools.package-data]
+workovercv = ["brief_schemas/*.json"]

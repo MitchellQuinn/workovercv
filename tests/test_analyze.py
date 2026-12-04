@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from workovercv.cli import main
+from workovercv.analysis import analyze_run
 from workovercv.collect import collect_from_scope
 from workovercv.io import write_json
 from workovercv.manifest import write_review_scope
@@ -12,9 +12,9 @@ from workovercv.manifest import write_review_scope
 def test_analyze_command_writes_artifacts_and_manifest_provenance(tmp_path: Path) -> None:
     run_dir = _write_collected_fixture_run(tmp_path)
 
-    exit_code = main(["analyze", "--run", str(run_dir)])
+    result = analyze_run(run_dir)
 
-    assert exit_code == 0
+    assert result == run_dir
     assert (run_dir / "report.json").exists()
     assert (run_dir / "signal_ledger.jsonl").exists()
     assert (run_dir / "role_family_fit.json").exists()
@@ -35,7 +35,7 @@ def test_analyze_command_writes_artifacts_and_manifest_provenance(tmp_path: Path
         "work_chronology.json",
     ]
 
-    assert main(["analyze", "--run", str(run_dir)]) == 0
+    assert analyze_run(run_dir) == run_dir
     inventory = json.loads((run_dir / "artifact_inventory.json").read_text(encoding="utf-8"))
     inventory_summaries = [
         artifact

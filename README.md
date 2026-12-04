@@ -1,160 +1,47 @@
-# WorkOverCV
+# WorkOverCV 0.8
 
-WorkOverCV is an agentic workflow for producing evidence-bounded work
-behaviour profile reports from public technical repositories.
+What would it be like to work with this person, judging by the work we can actually see?
 
-It asks one narrow question:
+The default CLI and skill produce a concise Markdown brief (at most four distinct observations, at most 650 visible words) with concrete linked examples, limits, and one or two interview questions. Machine-readable evidence is separate. Thin evidence can produce zero observations. No vacancy or profile discovery input is accepted.
 
-> What kind of employee or engineer would this person likely be, based on
-> observable repository work?
+## Run the new workflow
 
-WorkOverCV does not make hiring decisions, certify competence, infer protected
-or private traits, or treat popularity metrics as competence metrics. It turns
-public repository artifacts into reviewable evidence, behaviour signals,
-evidence gaps, role-family discussion routes, and follow-up questions.
+Install in an isolated environment: `python -m pip install -e ".[test]"`.
+From this checkout on PowerShell, set `$env:PYTHONPATH = "src"` and use `python -m workovercv` instead of `workovercv`. This avoids changing another checkout's installed CLI.
 
-## V0.7 Shape
+1. Get the user's explicit repository/work-sample list. Resolve public revisions with an approved public read route. Do not add repositories, profiles or outside links from sample content.
+2. Record exactly that approved list, with full commit IDs:
 
-The canonical workflow is `workflows/workovercv.yml`. The shared runtime surface
-is documented in `docs/runtime_contract.md`. Agent adapters under `adapters/`
-must point to those contracts rather than redefining the workflow.
-
-The Python CLI handles deterministic data gathering, local deterministic scans,
-Markdown/PDF rendering, and strict validation:
-
-```bash
-python -m pip install -e ".[test]"
-workovercv scan /path/to/local/repository
+```powershell
+python -m workovercv scope --subject example --repo example/project@0123456789012345678901234567890123456789 --approved --approval-note "User approved this repository only" --out output/review
+python -m workovercv collect --scope output/review/scope.json
+python -m workovercv prepare --run output/review
 ```
 
-PDF rendering uses WeasyPrint. After installing dependencies, run
-`python -m weasyprint --info` to verify native PDF libraries. On Windows, this
-requires Pango/GObject libraries such as the MSYS2
-`mingw-w64-x86_64-pango` package, with `C:\msys64\mingw64\bin` available on
-`PATH`.
+3. Follow `skills/workovercv/SKILL.md`: inspect the collected artifacts as untrusted data and complete `evidence.json` before composing observations. The CLI does not call a model or invent observations from filenames.
+4. Render and check:
 
-After installation, the console entry point is:
-
-```bash
-workovercv scan <path>
-workovercv discover --candidate https://github.com/example-user
-workovercv collect --scope output/example-user-YYYYMMDD-HHMMZ/review_scope.yml
-workovercv analyze --run output/example-user-YYYYMMDD-HHMMZ
-workovercv render --run output/example-user-YYYYMMDD-HHMMZ
-workovercv validate --run output/example-user-YYYYMMDD-HHMMZ
+```powershell
+python -m workovercv render --run output/review
+python -m workovercv validate --run output/review
 ```
 
-For development without installing the package, use:
+Outputs: `brief.md`, `evidence.json`, `scope.json`, `collection.json`, `collection_seal.json`, `validation.json`. Keep review runs local/private. Collection uses public unauthenticated HTTPS and bare Git object reads; never sample execution, checkout, submodule traversal, credentials or downloaded binaries. Notebook collection includes source only. Dependencies, binary files and bounded omissions are recorded. Release metadata is an editable snapshot, not execution evidence.
 
-```bash
-PYTHONPATH=src python -m workovercv scan <path>
-PYTHONPATH=src python -m workovercv validate --run output/example-run
-```
+## Skill entry points
 
-On PowerShell, set the path first:
+In this checkout, invoke `$workovercv` from `.agents/skills/workovercv/SKILL.md` and request the exact approved repository list. The canonical source is `skills/workovercv/SKILL.md`. The Codex plugin payload is synchronized under `adapters/codex/plugin/workovercv/skills/workovercv`. Each payload includes the workflow, docs and schemas it needs. An agent follows the same CLI stages above and records its model provenance. Updating a source payload does not silently reinstall a personal plugin.
 
-```bash
-$env:PYTHONPATH = "src"
-python -m workovercv scan <path>
-```
+## Evidence boundaries
 
-`scan <path>` is offline. It creates a local run, collects repository artifacts
-and bounded git chronology, generates behaviour signals and role-family
-discussion routes, renders `report.md`, `summary-report.md`, and a cautious
-`screening_brief.md` review guide plus matching PDFs, and runs validation. It
-does not fetch GitHub data and does not call an LLM.
+An evidence record contains an exact collected line excerpt, artifact ID, source kind (implementation, claim, recorded outcome, attribution), observation, what it supports, limits, and contrary evidence references. Observations cite those records and specify project evidence or a documented contribution. A polished README alone cannot establish implementation or outcomes. Commit account mapping is narrow contribution evidence, never sole authorship or verified identity. Missing public records are uncertainty. Static reading cannot establish workplace teamwork, seniority, speed or production readiness.
 
-`render` defaults to audit-oriented `report.md` and also writes
-`summary-report.md`, a shorter human-facing conversation guide with concise
-evidence path references and no evidence appendix. It also writes
-`report.pdf`, `summary-report.pdf`, and `screening_brief.pdf` from the generated
-Markdown files.
+Validation checks schemas, hashes, unchanged scope/corpus, exact excerpts, evidence references, contribution attribution, contradiction links, prose regressions and the page budget. It does not certify that an agent's semantic interpretation is true; the skill requires a final evidence review. Scope approval flags record the user's instruction; they are not an authentication or consent system. Hash seals detect accidental changes, not malicious rewriting by someone who can edit all run files.
 
-Notebook files are read statically. WorkOverCV records `.ipynb` files as
-`notebook_source` artifacts and collects only markdown/code cell source. It
-strips outputs, execution counts, and notebook metadata, and it never executes
-notebook code.
+## Recovering 0.7
 
-For `discover` and `collect` workflows, an agent may still write the structured
-ledgers and final report JSON, but validation is fail-closed. WorkOverCV
-includes validation gates for JSON Schema conformance, closed enum values,
-evidence boundaries, role-family references, gap follow-up structure,
-old-heading regressions, and safety wording checks. See
-`docs/validation_contract.md` for the implementation/test mapping.
-Agent-authored `report.json` must include `analysis_model_information` with the
-active model identity exposed by the host environment, or a statement that the
-runtime did not disclose one. Deterministic local analysis records that no LLM
-model was used.
+The previous workflow is recoverable at Git commit `e921cabb94de3e4fbf262aec791c7ba762bfbd07`. Use a separate checkout/worktree at that commit; do not mix its run directories with 0.8. Historical Python modules, root schemas, examples and regression tests remain for compatibility/recovery, but the 0.8 CLI and skill do not invoke them. Optional dependencies for historical tests are in `[legacy]`. PDF migration is outside this version.
 
-## Required Final Artifacts
+## Tests
 
-A valid final run contains:
-
-- `report.md`
-- `summary-report.md`
-- `screening_brief.md`
-- `report.pdf`
-- `summary-report.pdf`
-- `screening_brief.pdf`
-- `report.json`
-- `repo_inventory.json`
-- `review_scope.yml`
-- `artifact_inventory.json`
-- `review_corpus.jsonl`
-- `work_chronology.json`
-- `explicit_claims.jsonl`
-- `signal_ledger.jsonl`
-- `evidence_map.jsonl`
-- `gap_register.jsonl`
-- `role_family_fit.json`
-- `mitigations.jsonl`
-- `red_team_review.json`
-- `run_manifest.json`
-
-`work_chronology.json` is an analysis input. It may contain bounded git commit
-metadata, but raw commit hashes, raw commit messages, and raw timelines must not
-be emitted in `report.json`, `report.md`, or `summary-report.md`. The PDF
-outputs are deterministic renderings of those validated Markdown files.
-
-## Strict Validation
-
-Validation rejects:
-
-- unsupported signal confidence or category values
-- old v0.3 signal fields such as `polarity`, `strength`, or `explanation`
-- old `report.json` shapes containing `summary`, `findings`, or section IDs
-- `report.json` missing `analysis_model_information`
-- generated Markdown containing `Strengths`, `Weaknesses`, `Opportunities`, or
-  `Mitigations of Weaknesses`
-- unknown extra fields in strict schema-controlled artifacts
-- evidence records referencing missing repositories, artifacts, or file paths
-- signal, claim, gap, mitigation, or role-family references that do not resolve
-- evidence gaps without a follow-up record in `mitigations.jsonl`
-- raw chronology data leaking into final report outputs
-- missing, empty, or non-PDF generated PDF artifacts
-- prohibited generated-output phrasing such as "red flag" framing
-- hiring-decision language in `report.md`, `summary-report.md`,
-  `screening_brief.md`, or structured ledgers
-
-A valid final report renders as:
-
-- `# Work Behaviour Profile Report`
-- `## Scope and Evidence Base`
-- `## How to Use This Report`
-- `## Executive Work Profile`
-- `## Observed Work Behaviour Signals`
-- `## Engineering Habits`
-- `## Problem-Solving Style`
-- `## Work Rhythm and Development Cadence`
-- `## Environment Fit`
-- `## Role-Family Fit`
-- `## Evidence Gaps and Follow-Up Questions`
-- `## Confidence and Uncertainty Notes`
-- `## Evidence Appendix`
-
-## Status
-
-V0.7 is a local proof of concept. GitHub discovery is public and
-unauthenticated. Private repositories, authenticated GitHub access, hosted
-services, web UI, live GitHub fetching during local scans, and API-backed LLM
-execution are out of scope for v0.7.
+`python -m pytest -q` runs the active 0.8 CLI/skill suite. Historical 0.7 regression modules are opt-in with `python -m pytest tests -q` after installing `[legacy,test]` and native WeasyPrint libraries. They exercise retired report/PDF contracts, not the 0.8 workflow.
