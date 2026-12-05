@@ -86,13 +86,20 @@ def test_skill_cli_flow_preserves_contrary_evidence(tmp_path, monkeypatch):
     assert "results.json" in text  # Contrary record is linked even if not explicitly selected in the observation.
     assert "/blob/" + REV + "/" in text and "#L1-L" in text
     assert "individual authorship is not established" in text
-    assert "How this brief was generated" in text
-    assert "[WorkOverCV 0.8.0](https://github.com/MitchellQuinn/workovercv)" in text
+    assert text.startswith("# Work Behaviour Profile Summary")
+    assert text.index("Generated with the WorkOverCV agentic workflow (v0.8.0)") < text.index("## Scope")
+    assert "[github.com/MitchellQuinn/workovercv](https://github.com/MitchellQuinn/workovercv)" in text
+    html = (run / "brief.html").read_text(encoding="utf8")
+    assert html.index("Generated with the WorkOverCV agentic workflow") < html.index("<h2>Scope</h2>")
+    assert "/blob/" + REV + "/" in html and "results.json" in html
+    report = read_json(run / "validation.json")
+    assert next(iter(report)) == "provenance"
+    assert report["provenance"]["project_url"] == "https://github.com/MitchellQuinn/workovercv"
     assert "Analysis provenance: Test fixture; no model used." in text
     assert read_json(run / "collection.json")["collected_at"] in text
     assert "did not verify the interpretations" in text
     assert not brief.FORBIDDEN.search(text)
-    assert set(p.name for p in run.iterdir() if p.is_file()) == {"scope.json", "collection.json", "collection_seal.json", "evidence.json", "brief.md", "validation.json"}
+    assert set(p.name for p in run.iterdir() if p.is_file()) == {"scope.json", "collection.json", "collection_seal.json", "evidence.json", "brief.md", "brief.html", "validation.json"}
     assert all(url.startswith("https://api.github.com/repos/example/project") for url in urls)
     assert not any(args[0] in {"checkout", "submodule", "clone"} for args in calls)
     collection = read_json(run / "collection.json")
@@ -254,3 +261,17 @@ def test_scope_does_not_accept_targeting_flags(flag):
                                    "--approved", "--approval-note", "Repository scope only", "--out", "unused",
                                    flag, "Do not use this target"])
     assert exc.value.code == 2
+
+
+
+@pytest.mark.parametrize("name", ["brief.html", "brief.pdf"])
+def test_render_pdf_and_validate_tampering(tmp_path, monkeypatch, name):
+    run, _, _ = captured(tmp_path, monkeypatch, "polished")
+    monkeypatch.setattr(brief, "print_pdf", lambda path: (
+        b"%PDF-1.7\n%%EOF" if "Work Behaviour Profile Summary" in path.read_text(encoding="utf8") else b""
+    ))
+    assert main(["render", "--run", str(run), "--pdf"]) == 0
+    assert (run / "brief.pdf").read_bytes() == b"%PDF-1.7\n%%EOF"
+    assert main(["validate", "--run", str(run)]) == 0
+    (run / name).write_bytes(b"changed")
+    assert main(["validate", "--run", str(run)]) == 1

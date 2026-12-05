@@ -19,6 +19,16 @@
       "minLength": 1,
       "maxLength": 300
     },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "executive_summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 520
+    },
     "evidence": {
       "type": "array",
       "items": {
@@ -56,6 +66,11 @@
               "recorded_outcome",
               "attribution"
             ]
+          },
+          "link_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 65
           },
           "observation": {
             "type": "string",

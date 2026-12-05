@@ -10,6 +10,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import urllib.request
 from importlib.resources import files
 from pathlib import Path, PurePosixPath
@@ -17,11 +18,10 @@ from typing import Any
 from urllib.parse import quote
 
 from jsonschema import Draft202012Validator
-from . import __version__
 from .io import read_json, utc_now_iso, write_json
+from .presentation import CREDIT, METHOD, PROJECT_URL, SCOPE_LIMIT, TITLE, compose_html, print_pdf, report_data
 
 VERSION = "0.8"
-PROJECT_URL = "https://github.com/MitchellQuinn/workovercv"
 MAX_BYTES = 250_000
 MAX_TOTAL_BYTES = 15_000_000
 MAX_FILES = 800
@@ -328,6 +328,8 @@ def validate_evidence(run: Path) -> tuple[dict, dict, dict]:
         for ref in e["contrary_evidence_ids"]:
             if ref not in evidence or ref == e["id"]:
                 raise ValueError("Invalid contrary evidence reference")
+        if "link_label" in e:
+            check_prose(e["link_label"])
         for key in ("observation", "supports", "limits"):
             check_prose(e[key])
     titles, ids = set(), set()
@@ -356,6 +358,11 @@ def validate_evidence(run: Path) -> tuple[dict, dict, dict]:
             check_prose(obs[key])
     for question in ledger["questions"]:
         check_prose(question)
+    for key in ("display_name", "executive_summary"):
+        if key in ledger:
+            check_prose(ledger[key])
+    if ledger.get("executive_summary") and not ledger["observations"]:
+        raise ValueError("An executive summary needs supported observations to summarise")
     check_prose(ledger["analysis_model_information"])
     return scope, collection, ledger
 
@@ -364,39 +371,23 @@ def plain(text: str) -> str:
     return re.sub(r"([\\`*_{}\[\]#|])", r"\\\1", text)
 
 
-def compose(scope: dict, collection: dict, ledger: dict) -> str:
-    artifacts = {a["artifact_id"]: a for a in collection["artifacts"]}
-    evidence = {e["id"]: e for e in ledger["evidence"]}
-    lines = ["# Work sample brief — " + plain(scope["subject"]), "",
-             "What would it be like to work with this person, judging by the work we can actually see?", "",
-             "Scope: " + "; ".join("[" + plain(r["repo"]) + "](https://github.com/" + r["repo"] + "/tree/" + r["revision"] + ")" for r in scope["repositories"]) + ". Static public snapshots; no sample code executed.", ""]
-    if not ledger["observations"]:
-        lines += ["The collected samples do not yet support a documented engineering-behaviour observation.", ""]
-    for obs in ledger["observations"]:
-        refs = list(obs["evidence_ids"])
-        for ref in obs["evidence_ids"]:
-            refs.extend(evidence[ref]["contrary_evidence_ids"])
-        refs = list(dict.fromkeys(refs))
-        examples = []
-        for ref in refs:
-            e, a = evidence[ref], artifacts[evidence[ref]["artifact_id"]]
-            url = a["source_url"]
-            if a["projection"] == "verbatim":
-                url += f"#L{e['line_start']}-L{e['line_end']}"
-            examples.append("[" + plain(e["observation"]) + "](" + url + ")")
-        attribution = ("Project evidence; individual authorship is not established for this observation." if obs["attribution"] == "project"
-                       else "Contribution attribution is bounded to the linked commit; it does not establish sole authorship.")
-        lines += ["**" + plain(obs["title"]) + ".** " + plain(obs["statement"]), "",
-                  "Examples: " + "; ".join(examples) + ".", "",
-                  "Limit: " + plain(obs["limit"]) + " " + attribution, ""]
-    lines += ["Questions to discuss:", ""] + ["- " + plain(q) for q in ledger["questions"]] + [""]
-    lines += ["### How this brief was generated", "",
-              f"Generated with [WorkOverCV {__version__}]({PROJECT_URL}). "
-              "An AI-assisted review recorded observations and their limits in an evidence ledger. "
-              "WorkOverCV checked the cited excerpts against the pinned public snapshots and rendered this brief. "
-              "Those checks did not verify the interpretations.", "",
-              "Snapshot captured: " + plain(collection["collected_at"]) +
-              ". Analysis provenance: " + plain(ledger["analysis_model_information"]).rstrip(".") + ".", ""]
+def compose(data: dict) -> str:
+    def link(label: str, url: str) -> str:
+        return "[" + plain(label) + "](" + url + ")"
+
+    lines = [f"# {TITLE}", "", "## " + plain(data["subject"]), "", plain(data["date_line"]), "",
+             CREDIT, "", link(PROJECT_URL.removeprefix("https://"), PROJECT_URL), "",
+             "---", "", "## Scope", "",
+             " · ".join(link(*ref) for ref in data["repositories"]), "", SCOPE_LIMIT + " " + METHOD, "",
+             "## Executive Work Profile", "", plain(data["overview"]), ""]
+    if data["observations"]:
+        lines += ["## Observed Work Behaviours", ""]
+    for title, statement, refs, limit in data["observations"]:
+        lines += ["### " + plain(title), "", plain(statement), "",
+                  "**Evidence:** " + " · ".join(link(*ref) for ref in refs), "",
+                  "**Limit:** " + plain(limit), ""]
+    lines += ["## Questions to Discuss", ""] + ["- " + plain(q) for q in data["questions"]] + [
+        "", plain(data["check_line"]), ""]
     result = "\n".join(lines)
     visible = re.sub(r"\]\([^)]*\)", "]", result)
     if len(visible.split()) > 650:
@@ -404,18 +395,58 @@ def compose(scope: dict, collection: dict, ledger: dict) -> str:
     return result
 
 
-def render(run: Path) -> Path:
+def artifact_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def render(run: Path, *, pdf: bool = False) -> Path:
     scope, collection, ledger = validate_evidence(run)
-    text = compose(scope, collection, ledger)
-    target = run / "brief.md"
-    target.write_text(text, encoding="utf-8")
-    write_json(run / "validation.json", {"status": "passed", "validated_at": utc_now_iso(),
-                                         "evidence_sha256": digest(ledger), "brief_sha256": hashlib.sha256(text.encode()).hexdigest(),
-                                         "limit": "Structural and wording checks; interpretation requires reviewer judgement."})
+    generated_at = utc_now_iso()
+    data = report_data(scope, collection, ledger, generated_at)
+    text, html = compose(data), compose_html(data)
+    target, html_path, pdf_path = (run / f"brief.{ext}" for ext in ("md", "html", "pdf"))
+    # Stage PDF generation first so a broken local renderer cannot replace an
+    # existing validated report with a partial set of new output files.
+    pdf_bytes = None
+    if pdf or pdf_path.exists():
+        with tempfile.TemporaryDirectory(prefix="workovercv-html-") as tmp:
+            staged_html = Path(tmp) / "brief.html"
+            staged_html.write_bytes(html.encode("utf-8"))
+            pdf_bytes = print_pdf(staged_html)
+    target.write_bytes(text.encode("utf-8"))
+    html_path.write_bytes(html.encode("utf-8"))
+    outputs = [target, html_path]
+    if pdf_bytes is not None:
+        pdf_path.write_bytes(pdf_bytes)
+        outputs.append(pdf_path)
+    record = {
+        "provenance": {"message": CREDIT, "project_url": PROJECT_URL, "snapshot_at": collection["collected_at"],
+                       "generated_at": generated_at, "analysis": ledger["analysis_model_information"]},
+        "status": "passed", "validated_at": generated_at, "evidence_sha256": digest(ledger),
+        "brief_sha256": artifact_hash(target),
+        "outputs": {path.name: artifact_hash(path) for path in outputs},
+        "limit": "Structural and wording checks; interpretation requires reviewer judgement.",
+    }
+    (run / "validation.json").write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
     return target
 
 
 def validate(run: Path) -> None:
     scope, collection, ledger = validate_evidence(run)
-    if (run / "brief.md").read_text(encoding="utf-8") != compose(scope, collection, ledger):
-        raise ValueError("Brief does not match validated evidence; rerun render")
+    record = read_json(run / "validation.json")
+    provenance = record.get("provenance", {})
+    expected = {"message": CREDIT, "project_url": PROJECT_URL, "snapshot_at": collection["collected_at"],
+                "generated_at": record.get("validated_at"), "analysis": ledger["analysis_model_information"]}
+    if provenance != expected or not isinstance(expected["generated_at"], str):
+        raise ValueError("Missing or stale report provenance; rerun render")
+    data = report_data(scope, collection, ledger, expected["generated_at"])
+    for name, content in (("brief.md", compose(data)), ("brief.html", compose_html(data))):
+        if (run / name).read_bytes() != content.encode("utf-8"):
+            raise ValueError(name + " does not match validated evidence; rerun render")
+    names = ["brief.md", "brief.html"]
+    if "brief.pdf" in record.get("outputs", {}) or (run / "brief.pdf").exists():
+        names.append("brief.pdf")
+    if (record.get("status") != "passed" or record.get("evidence_sha256") != digest(ledger)
+            or record.get("outputs") != {name: artifact_hash(run / name) for name in names}
+            or record.get("brief_sha256") != artifact_hash(run / "brief.md")):
+        raise ValueError("Report artifact hashes do not match; rerun render")

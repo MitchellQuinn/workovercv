@@ -17,9 +17,11 @@ def build_parser() -> argparse.ArgumentParser:
     scope.add_argument("--out", required=True, type=Path, help="New private run directory")
     gathering = commands.add_parser("collect", help="Read public Git objects and bounded public metadata; never execute samples")
     gathering.add_argument("--scope", required=True, type=Path)
-    for command, description in [("prepare", "Create an empty ledger for agent review"), ("render", "Validate evidence, then render Markdown"), ("validate", "Check evidence and rendered brief")]:
+    for command, description in [("prepare", "Create an empty ledger for agent review"), ("render", "Render aligned Markdown and HTML, optionally PDF"), ("validate", "Check evidence and rendered brief")]:
         p = commands.add_parser(command, help=description)
         p.add_argument("--run", required=True, type=Path)
+        if command == "render":
+            p.add_argument("--pdf", action="store_true", help="Also export the styled HTML as PDF using a local browser")
     return parser
 
 
@@ -33,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "prepare":
             result = prepare(args.run)
         elif args.command == "render":
-            result = render(args.run)
+            result = render(args.run, pdf=args.pdf)
         else:
             validate(args.run)
             result = "validation passed"

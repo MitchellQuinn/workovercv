@@ -31,4 +31,4 @@ testpaths = ["tests/test_brief.py", "tests/test_skill_packaging.py"]
 addopts = "--basetemp=.pytest-tmp"
 
 [tool.setuptools.package-data]
-workovercv = ["brief_schemas/*.json"]
+workovercv = ["brief_schemas/*.json", "profile.css"]

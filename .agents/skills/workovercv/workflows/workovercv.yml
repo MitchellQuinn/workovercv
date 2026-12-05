@@ -10,13 +10,15 @@ stages:
   - write_exact_source_evidence_ledger
   - compose_zero_to_four_distinct_documented_behaviour_observations
   - review_attribution_and_inference_limits
-  - render_markdown_and_validate
+  - render_aligned_reports_and_validate
 outputs:
   - scope.json
   - collection.json
   - collection_seal.json
   - evidence.json
   - brief.md
+  - brief.html
+  - brief.pdf # optional local browser export
   - validation.json
 execution_of_samples: forbidden
 external_publication: requires_separate_authorization

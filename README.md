@@ -2,7 +2,7 @@
 
 What would it be like to work with this person, judging by the work we can actually see?
 
-The default CLI and skill produce a concise Markdown brief (at most four distinct observations, at most 650 visible words) with concrete linked examples, limits, and one or two interview questions. Machine-readable evidence is separate. Thin evidence can produce zero observations. No target position, prospective employer, application materials or profile-discovery input is accepted. The brief includes a provenance footer with the tool version and project link, snapshot time, analysis provenance and what the automated checks do and do not establish.
+The default CLI and skill produce aligned Markdown and HTML profiles, with optional PDF (at most four distinct observations, at most 650 visible words) with concrete linked examples, limits, and one or two interview questions. Machine-readable evidence is separate. Thin evidence can produce zero observations. No target position, prospective employer, application materials or profile-discovery input is accepted. The brief includes an opening provenance block with the tool version and project link, snapshot time, analysis provenance and what the automated checks do and do not establish.
 
 ## Run the new workflow
 
@@ -22,11 +22,11 @@ python -m workovercv prepare --run output/review
 4. Render and check:
 
 ```powershell
-python -m workovercv render --run output/review
+python -m workovercv render --run output/review --pdf
 python -m workovercv validate --run output/review
 ```
 
-Outputs: `brief.md`, `evidence.json`, `scope.json`, `collection.json`, `collection_seal.json`, `validation.json`. Keep review runs local/private. Collection uses public unauthenticated HTTPS and bare Git object reads; never sample execution, checkout, submodule traversal, credentials or downloaded binaries. Notebook collection includes source only. Dependencies, binary files and bounded omissions are recorded. Release metadata is an editable snapshot, not execution evidence.
+Outputs: `brief.md`, `brief.html`, `brief.pdf` (with `--pdf`; installed Edge, Chrome or Chromium required), `evidence.json`, `scope.json`, `collection.json`, `collection_seal.json`, `validation.json`. Keep review runs local/private. Collection uses public unauthenticated HTTPS and bare Git object reads; never sample execution, checkout, submodule traversal, credentials or downloaded binaries. Notebook collection includes source only. Dependencies, binary files and bounded omissions are recorded. Release metadata is an editable snapshot, not execution evidence.
 
 ## Skill entry points
 
@@ -40,7 +40,7 @@ Validation checks schemas, hashes, unchanged scope/corpus, exact excerpts, evide
 
 ## Recovering 0.7
 
-The previous workflow is recoverable at Git commit `e921cabb94de3e4fbf262aec791c7ba762bfbd07`. Use a separate checkout/worktree at that commit; do not mix its run directories with 0.8. Historical Python modules, root schemas, examples and regression tests remain for compatibility/recovery, but the 0.8 CLI and skill do not invoke them. Optional dependencies for historical tests are in `[legacy]`. PDF migration is outside this version.
+The previous workflow is recoverable at Git commit `e921cabb94de3e4fbf262aec791c7ba762bfbd07`. Use a separate checkout/worktree at that commit; do not mix its run directories with 0.8. Historical Python modules, root schemas, examples and regression tests remain for compatibility/recovery, but the 0.8 CLI and skill do not invoke them. Optional dependencies for historical tests are in `[legacy]`. The evidence-first PDF uses the current styled HTML, not the historical v0.7 PDF renderer.
 
 ## Tests
 
