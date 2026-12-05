@@ -2,7 +2,7 @@
 
 What would it be like to work with this person, judging by the work we can actually see?
 
-The default CLI and skill produce aligned Markdown and HTML profiles, with optional PDF (at most four distinct observations, at most 650 visible words) with concrete linked examples, limits, and one or two interview questions. Machine-readable evidence is separate. Thin evidence can produce zero observations. No target position, prospective employer, application materials or profile-discovery input is accepted. The brief includes an opening provenance block with the tool version and project link, snapshot time, analysis provenance and what the automated checks do and do not establish.
+The default CLI and skill produce aligned Markdown and HTML profiles, with optional PDF (at most four distinct observations, at most 650 visible words) with concrete linked examples, limits, and one or two interview questions. Machine-readable evidence is separate. Thin evidence can produce zero observations. No target position, prospective employer, application materials or profile-discovery input is accepted. The brief includes an opening provenance block with the tool version and project link, snapshot date and export date. The report also records analysis provenance and what the automated checks do and do not establish.
 
 ## Run the new workflow
 
@@ -25,6 +25,8 @@ python -m workovercv prepare --run output/review
 python -m workovercv render --run output/review --pdf
 python -m workovercv validate --run output/review
 ```
+
+To update an existing 0.8 run whose scope and collection still validate, rerun the two commands above without collecting again. Omit `--pdf` for Markdown and HTML only; if the run already has a PDF, the renderer refreshes it to avoid leaving a stale copy. To export only Markdown and HTML on a machine without a browser, use a separate copy of the run without its old PDF. Visually check PDF pagination before sharing.
 
 Outputs: `brief.md`, `brief.html`, `brief.pdf` (with `--pdf`; installed Edge, Chrome or Chromium required), `evidence.json`, `scope.json`, `collection.json`, `collection_seal.json`, `validation.json`. Keep review runs local/private. Collection uses public unauthenticated HTTPS and bare Git object reads; never sample execution, checkout, submodule traversal, credentials or downloaded binaries. Notebook collection includes source only. Dependencies, binary files and bounded omissions are recorded. Release metadata is an editable snapshot, not execution evidence.
 
