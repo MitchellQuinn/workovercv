@@ -86,6 +86,11 @@ def test_skill_cli_flow_preserves_contrary_evidence(tmp_path, monkeypatch):
     assert "results.json" in text  # Contrary record is linked even if not explicitly selected in the observation.
     assert "/blob/" + REV + "/" in text and "#L1-L" in text
     assert "individual authorship is not established" in text
+    assert "How this brief was generated" in text
+    assert "[WorkOverCV 0.8.0](https://github.com/MitchellQuinn/workovercv)" in text
+    assert "Analysis provenance: Test fixture; no model used." in text
+    assert read_json(run / "collection.json")["collected_at"] in text
+    assert "did not verify the interpretations" in text
     assert not brief.FORBIDDEN.search(text)
     assert set(p.name for p in run.iterdir() if p.is_file()) == {"scope.json", "collection.json", "collection_seal.json", "evidence.json", "brief.md", "validation.json"}
     assert all(url.startswith("https://api.github.com/repos/example/project") for url in urls)
@@ -240,3 +245,12 @@ def test_public_capture_fails_closed(tmp_path, monkeypatch, failure):
     monkeypatch.setattr(brief, "public_json", public)
     assert main(["collect", "--scope", str(other/"scope.json")]) == 1
     assert not (other/"collection.json").exists()
+
+
+@pytest.mark.parametrize("flag", ["--role", "--company", "--employer", "--job-description"])
+def test_scope_does_not_accept_targeting_flags(flag):
+    with pytest.raises(SystemExit) as exc:
+        build_parser().parse_args(["scope", "--subject", "Example", "--repo", "example/project@" + REV,
+                                   "--approved", "--approval-note", "Repository scope only", "--out", "unused",
+                                   flag, "Do not use this target"])
+    assert exc.value.code == 2

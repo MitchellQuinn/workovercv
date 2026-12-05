@@ -17,9 +17,11 @@ from typing import Any
 from urllib.parse import quote
 
 from jsonschema import Draft202012Validator
+from . import __version__
 from .io import read_json, utc_now_iso, write_json
 
 VERSION = "0.8"
+PROJECT_URL = "https://github.com/MitchellQuinn/workovercv"
 MAX_BYTES = 250_000
 MAX_TOTAL_BYTES = 15_000_000
 MAX_FILES = 800
@@ -387,8 +389,14 @@ def compose(scope: dict, collection: dict, ledger: dict) -> str:
         lines += ["**" + plain(obs["title"]) + ".** " + plain(obs["statement"]), "",
                   "Examples: " + "; ".join(examples) + ".", "",
                   "Limit: " + plain(obs["limit"]) + " " + attribution, ""]
-    lines += ["Evidence and inference limits: `evidence.json`. Capture gaps and exclusions apply: `collection.json`. Analysis: " + plain(ledger["analysis_model_information"]) + ".", "",
-              "Interview questions:", ""] + ["- " + plain(q) for q in ledger["questions"]] + [""]
+    lines += ["Questions to discuss:", ""] + ["- " + plain(q) for q in ledger["questions"]] + [""]
+    lines += ["### How this brief was generated", "",
+              f"Generated with [WorkOverCV {__version__}]({PROJECT_URL}). "
+              "An AI-assisted review recorded observations and their limits in an evidence ledger. "
+              "WorkOverCV checked the cited excerpts against the pinned public snapshots and rendered this brief. "
+              "Those checks did not verify the interpretations.", "",
+              "Snapshot captured: " + plain(collection["collected_at"]) +
+              ". Analysis provenance: " + plain(ledger["analysis_model_information"]).rstrip(".") + ".", ""]
     result = "\n".join(lines)
     visible = re.sub(r"\]\([^)]*\)", "]", result)
     if len(visible.split()) > 650:

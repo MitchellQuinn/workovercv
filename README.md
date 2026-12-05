@@ -2,7 +2,7 @@
 
 What would it be like to work with this person, judging by the work we can actually see?
 
-The default CLI and skill produce a concise Markdown brief (at most four distinct observations, at most 650 visible words) with concrete linked examples, limits, and one or two interview questions. Machine-readable evidence is separate. Thin evidence can produce zero observations. No vacancy or profile discovery input is accepted.
+The default CLI and skill produce a concise Markdown brief (at most four distinct observations, at most 650 visible words) with concrete linked examples, limits, and one or two interview questions. Machine-readable evidence is separate. Thin evidence can produce zero observations. No target position, prospective employer, application materials or profile-discovery input is accepted. The brief includes a provenance footer with the tool version and project link, snapshot time, analysis provenance and what the automated checks do and do not establish.
 
 ## Run the new workflow
 
