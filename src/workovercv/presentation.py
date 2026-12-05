@@ -141,4 +141,3 @@ def print_pdf(source: Path) -> bytes:
                 pass
             time.sleep(0.2)
         raise RuntimeError("Local browser did not produce a complete PDF")
-

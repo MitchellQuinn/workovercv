@@ -14,7 +14,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-legacy = ["Markdown>=3.10", "PyYAML>=6.0", "weasyprint>=69.0"]
 test = [
   "pytest>=8.0",
 ]
@@ -27,7 +26,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
-testpaths = ["tests/test_brief.py", "tests/test_skill_packaging.py"]
+testpaths = ["tests"]
 addopts = "--basetemp=.pytest-tmp"
 
 [tool.setuptools.package-data]

@@ -4,7 +4,11 @@ What would it be like to work with this person, judging by the work we can actua
 
 The default CLI and skill produce aligned Markdown and HTML profiles, with optional PDF (at most four distinct observations, at most 650 visible words) with concrete linked examples, limits, and one or two interview questions. Machine-readable evidence is separate. Thin evidence can produce zero observations. No target position, prospective employer, application materials or profile-discovery input is accepted. The brief includes an opening provenance block with the tool version and project link, snapshot date and export date. The report also records analysis provenance and what the automated checks do and do not establish.
 
-## Run the new workflow
+## See an example
+
+[Read the Markdown profile](examples/work-behaviour-profile.md) or [open the one-page PDF](examples/work-behaviour-profile.pdf). The example points to exact revisions of three public work samples and distinguishes recorded results from what a static review cannot verify. Raw repository captures and evidence ledgers are not distributed here.
+
+## Quick start
 
 Install in an isolated environment: `python -m pip install -e ".[test]"`.
 From this checkout on PowerShell, set `$env:PYTHONPATH = "src"` and use `python -m workovercv` instead of `workovercv`. This avoids changing another checkout's installed CLI.
@@ -46,4 +50,8 @@ The previous workflow is recoverable at Git commit `e921cabb94de3e4fbf262aec791c
 
 ## Tests
 
-`python -m pytest -q` runs the active 0.8 CLI/skill suite. Historical 0.7 regression modules are opt-in with `python -m pytest tests -q` after installing `[legacy,test]` and native WeasyPrint libraries. They exercise retired report/PDF contracts, not the 0.8 workflow.
+`python -m pytest -q` runs the active 0.8 CLI/skill suite. The [CI workflow](.github/workflows/tests.yml) installs the package and runs this suite on Windows and Linux, covering the minimum supported Python 3.10 and Python 3.14. The default suite does not require a browser; actual PDF output was also checked separately in Edge on Windows.
+
+## Licence
+
+[Apache License 2.0](LICENSE).

@@ -1,7 +1,7 @@
 """Static capture and fail-closed rendering, without executing work samples.
 
 Judgement belongs to the reviewer, never file counts or a competence rubric.
-Historical v0.7 modules are retained for recovery, not invoked by this workflow.
+Historical v0.7 modules are available in Git history.
 """
 from __future__ import annotations
 

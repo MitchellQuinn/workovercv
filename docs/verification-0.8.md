@@ -6,7 +6,7 @@ Two separately approved public testbeds completed the same workflow and passed f
 
 An isolated local virtual environment installed the editable console command; it rendered and validated both runs. A local wheel built successfully, included both JSON schemas and validated both runs after installation into a separate target directory. No global/personal plugin installation was changed.
 
-The broad opt-in historical 0.7 suite produced 42 passes and 48 failures at the retired PDF layer because native libgobject/Pango was unavailable. The active default test target is the 0.8 suite; historical tests can be requested explicitly with `python -m pytest tests -q` after installing the legacy optional and native dependencies. The new 0.8 PDF exporter is separate and does not depend on the retired WeasyPrint/Pango path.
+The retired v0.7 tests are available with the archived checkout described in the README. They are not part of the current test run.
 
 A fresh Codex/Claude host activation of the plugin was not exercised. The checked skill workflow was followed from the source .agents payload, with matching packaged instructions, and through the module and installed console entry points. Structural and wording checks do not replace reviewer judgement about evidence entailment or authorship.
 
